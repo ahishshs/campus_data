@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高校综合信息管理系统</title>
+    <link rel="stylesheet" href="css/style.css">
+    <!-- ECharts 5.x（CDN） -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+</head>
+<body>
+
+<!-- ============== 顶部标题栏 ============== -->
+<header class="app-header">
+    <div class="header-brand">
+        <span class="brand-icon">🎓</span>
+        <h1>高校综合信息管理系统</h1>
+    </div>
+    <div class="header-meta">
+        <span class="env-badge" id="envBadge">API: 加载中...</span>
+    </div>
+</header>
+
+<div class="app-body">
+
+    <!-- ============== 左侧导航 ============== -->
+    <aside class="app-nav">
+        <nav>
+            <a class="nav-item active" data-view="dashboard">📊 数据总览</a>
+            <a class="nav-item" data-view="colleges">🏛️ 学院管理</a>
+            <a class="nav-item" data-view="students">👨‍🎓 学生管理</a>
+            <a class="nav-item" data-view="dorms">🏠 宿舍管理</a>
+            <a class="nav-item" data-view="occupancy">📈 宿舍入住率</a>
+        </nav>
+        <footer class="nav-footer">
+            <small>v1.0 · 2026</small>
+        </footer>
+    </aside>
+
+    <!-- ============== 右侧主区域 ============== -->
+    <main class="app-main">
+
+        <!-- 视图：数据总览 -->
+        <section class="view active" id="view-dashboard">
+            <h2 class="view-title">数据总览</h2>
+            <div class="kpi-row">
+                <div class="kpi-card"><div class="kpi-label">学院数</div><div class="kpi-value" id="kpi-colleges">-</div></div>
+                <div class="kpi-card"><div class="kpi-label">学生数</div><div class="kpi-value" id="kpi-students">-</div></div>
+                <div class="kpi-card"><div class="kpi-label">宿舍楼数</div><div class="kpi-value" id="kpi-buildings">-</div></div>
+                <div class="kpi-card"><div class="kpi-label">平均入住率</div><div class="kpi-value" id="kpi-occupancy">-</div></div>
+            </div>
+            <!-- 新增：各学院人数占比（饼图）+ 成绩趋势（折线图） -->
+            <div class="chart-row">
+                <div class="chart-card">
+                    <h3>各学院人数占比</h3>
+                    <div class="chart" id="collegePie"></div>
+                </div>
+                <div class="chart-card">
+                    <h3>历年平均成绩趋势</h3>
+                    <div class="chart" id="scoreTrend"></div>
+                </div>
+            </div>
+            <div class="chart-row">
+                <div class="chart-card">
+                    <h3>各学院平均成绩</h3>
+                    <div class="chart" id="chart-college-avg"></div>
+                </div>
+                <div class="chart-card">
+                    <h3>宿舍楼入住分布</h3>
+                    <div class="chart" id="chart-occupancy"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 视图：学院管理 -->
+        <section class="view" id="view-colleges">
+            <h2 class="view-title">学院管理</h2>
+            <div class="toolbar">
+                <input type="text" id="collegeKeyword" placeholder="搜索学院编码/名称...">
+                <button class="btn primary" id="btnReloadColleges">刷新</button>
+            </div>
+            <div class="table-wrap">
+                <table id="collegeTable">
+                    <thead>
+                        <tr>
+                            <th>编码</th><th>名称</th><th>院长</th><th>电话</th>
+                            <th>学生数</th><th>宿舍数</th><th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 视图：学生管理 -->
+        <section class="view" id="view-students">
+            <h2 class="view-title">学生管理</h2>
+            <div class="toolbar">
+                <input type="text" id="studentKeyword" placeholder="搜索学号/姓名...">
+                <select id="studentCollegeFilter">
+                    <option value="">全部学院</option>
+                </select>
+                <button class="btn primary" id="btnReloadStudents">刷新</button>
+            </div>
+            <div class="table-wrap">
+                <table id="studentTable">
+                    <thead>
+                        <tr>
+                            <th>学号</th><th>姓名</th><th>性别</th><th>学院</th>
+                            <th>班级</th><th>入学年份</th><th>电话</th><th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <!-- 上一页 / 下一页分页 -->
+            <div class="pagination" id="studentPagination">
+                <button id="studentPrevPage">← 上一页</button>
+                <span id="studentPageInfo" style="padding:6px 12px;color:var(--color-text-sub);font-size:13px;">第 1 页</span>
+                <button id="studentNextPage">下一页 →</button>
+            </div>
+        </section>
+
+        <!-- 视图：宿舍管理 -->
+        <section class="view" id="view-dorms">
+            <h2 class="view-title">宿舍管理</h2>
+            <div class="toolbar">
+                <input type="text" id="dormKeyword" placeholder="搜索宿舍号...">
+                <button class="btn primary" id="btnReloadDorms">刷新</button>
+            </div>
+            <div class="table-wrap">
+                <table id="dormTable">
+                    <thead>
+                        <tr>
+                            <th>宿舍号</th><th>楼栋</th><th>楼层</th><th>容量</th>
+                            <th>已住</th><th>学院</th><th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 视图：宿舍入住率（大图表） -->
+        <section class="view" id="view-occupancy">
+            <h2 class="view-title">宿舍入住率分析</h2>
+            <div class="chart-card full">
+                <div class="chart chart-lg" id="chart-occupancy-full"></div>
+            </div>
+            <div class="table-wrap">
+                <table id="occupancyTable">
+                    <thead>
+                        <tr>
+                            <th>楼栋</th><th>宿舍间数</th><th>总床位</th>
+                            <th>已入住</th><th>剩余</th><th>入住率</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<!-- 轻量 toast 提示 -->
+<div class="toast" id="toast"></div>
+
+<script src="js/main.js"></script>
+</body>
+</html>
